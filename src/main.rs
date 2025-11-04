@@ -1,58 +1,52 @@
-fn decode_string(encoded_string: &str) -> String {
-    let mut str_stack = Vec::new();
-    str_stack.push(String::new());
-    let mut num_stack = Vec::new();
-    let mut curr_num = String::new();
-    let mut curr_str = String::new();
+pub fn decode_string(s: String) -> String {
+    let mut stack: Vec<(String, usize)> = Vec::new();
+    let mut current_string = String::new();
+    let mut current_num = 0;
 
-    for ch in encoded_string.chars() {
+    for ch in s.chars() {
         match ch {
             '0'..='9' => {
-                if !curr_str.is_empty() {
-                    str_stack.push(curr_str.clone());
-                    curr_str.clear();
-                }
-                curr_num.push(ch)
+                current_num = current_num * 10 + (ch.to_digit(10).unwrap() as usize);
             }
             '[' => {
-                let num = curr_num.parse::<i32>().unwrap();
-                curr_num.clear();
-                num_stack.push(num);
+                stack.push((current_string.clone(), current_num));
+                current_string = String::new();
+                current_num = 0;
             }
             ']' => {
-                if !curr_str.is_empty() {
-                    str_stack.push(curr_str.clone());
-                    curr_str.clear();
+                if let Some((prev_string, repeat_count)) = stack.pop() {
+                    current_string = prev_string + &current_string.repeat(repeat_count);
                 }
-                let num = num_stack.pop().unwrap();
-                let curr_str = str_stack.pop().unwrap();
-                let curr_str = curr_str.repeat(num as usize);
-                let mut prev_str = str_stack.pop().unwrap();
-                prev_str = prev_str + &curr_str;
-                str_stack.push(prev_str);
             }
-            ch => curr_str.push(ch),
+            _ => {
+                current_string.push(ch);
+            }
         }
     }
 
-    str_stack.pop().unwrap() + &curr_str
+    current_string
 }
 
 fn main() {
     println!("Hello World");
 }
 
-#[test]
-fn test0() {
-    assert_eq!("aaabcbc", decode_string("3[a]2[bc]"));
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[test]
-fn test1() {
-    assert_eq!("accaccacc", decode_string("3[a2[c]]"));
-}
+    #[test]
+    fn test_case_1() {
+        assert_eq!(decode_string("3[a]2[bc]".to_string()), "aaabcbc");
+    }
 
-#[test]
-fn test2() {
-    assert_eq!("abcabccdcdcdef", decode_string("2[abc]3[cd]ef"));
+    #[test]
+    fn test_case_2() {
+        assert_eq!(decode_string("3[a2[c]]".to_string()), "accaccacc");
+    }
+
+    #[test]
+    fn test_case_3() {
+        assert_eq!(decode_string("2[abc]3[cd]ef".to_string()), "abcabccdcdcdef");
+    }
 }
